@@ -1,0 +1,5 @@
+apiVersion: v2
+name: ibcmon
+description: IBCmon is the monitoring program whether working well all of the connected IBC from a specific chain(base chain).
+type: application
+version: 0.1.0

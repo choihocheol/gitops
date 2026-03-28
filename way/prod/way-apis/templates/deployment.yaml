@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "wayChart.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "wayChart.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  strategy:
+    type: {{ .Values.updateStrategy }}
+  selector:
+    matchLabels:
+      {{- include "wayChart.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "wayChart.labels" . | nindent 8 }}
+      {{- if .Values.prometheus.enable }}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: {{ .Values.network.containerPort | quote }}
+        prometheus.io/path: {{ .Values.prometheus.path | quote }}
+      {{- end }}
+    spec:
+      containers:
+        - name: {{ include "wayChart.fullname" . }}
+          image: "{{ .Values.app.image }}:{{ .Values.app.version }}"
+          args: {{ toYaml .Values.app.args | nindent 12 }}
+          {{- if .Values.network.enable }}
+          ports:
+            - containerPort: {{ .Values.network.containerPort }}
+              protocol: TCP
+          {{- end }}
+          {{- if .Values.config.enable }}
+          envFrom:
+            - secretRef:
+                name: {{ include "wayChart.fullname" . }}-env
+          volumeMounts:
+            - name: config-volume
+              mountPath: {{ .Values.config.mountPath }}
+            - name: service-account-key-volume
+              mountPath: {{ .Values.config.serviceAccountKey.mountPath }}
+          {{- end }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            privileged: false
+      {{- if .Values.app.isPrivateImage }}
+      imagePullSecrets:
+        - name: milkywaylabs-dockerhub-secret
+      {{- end }}
+      {{- if .Values.config.enable }}
+      volumes:
+        - name: config-volume
+          secret:
+            secretName: {{ include "wayChart.fullname" . }}-config
+        - name: service-account-key-volume
+          secret:
+            secretName: {{ include "wayChart.fullname" . }}-service-account-key
+      {{- end }}
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+        runAsUser: 1001
+        runAsGroup: 1001
+        runAsNonRoot: true

@@ -1,0 +1,5 @@
+apiVersion: v2
+name: way-apis
+description: The REST APIs for WAY services, providing endpoints for user management, card operations, KYC verification, and wallet integration.
+type: application
+version: 1.0.0

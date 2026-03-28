@@ -1,0 +1,20 @@
+{{- if .Values.network.enable }}
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: {{ include "wayChart.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - kind: Rule
+      match: Host(`{{ .Values.network.host }}`)
+      services:
+        - kind: Service
+          name: {{ include "wayChart.fullname" . }}
+          port: {{ .Values.network.servicePort }}
+          scheme: http
+  tls:
+    certResolver: milkyway-resolver
+{{- end }}

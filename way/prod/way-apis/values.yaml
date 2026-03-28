@@ -1,0 +1,42 @@
+replicaCount: 2
+updateStrategy: RollingUpdate   # e.g., Recreate, RollingUpdate
+
+app:
+  image: "milkywaylabs/way-apis"
+  version: "sha-33a30f2c"
+  isPrivateImage: true
+  args:
+    - "server"
+    - "--config"
+    - "/etc/apis/config.yaml"
+
+cronjob:
+  enable: true
+  deployUserVault:
+    args:
+      - "task"
+      - "deploy-user-vault"
+      - "--config"
+      - "/etc/apis/config.yaml"
+  createInterlaceCardholder:
+    args:
+      - "task"
+      - "create-interlace-cardholder"
+      - "--config"
+      - "/etc/apis/config.yaml"
+
+config:
+  enable: true
+  mountPath: /etc/apis/
+  serviceAccountKey: 
+    mountPath: /etc/apis/service-account-key/
+
+network:
+  enable: true
+  containerPort: 3000
+  servicePort: 9001
+  host: "apis.dev.way.int.milkyway.zone"
+
+prometheus:
+  enable: false
+  path: /metrics

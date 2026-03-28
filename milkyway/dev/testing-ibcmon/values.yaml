@@ -1,0 +1,24 @@
+replicaCount: 1
+updateStrategy: Recreate # e.g., Recreate, RollingUpdate
+
+app:
+  image: "milkywaylabs/ibcmon"
+  version: "v1.1.1"
+  isPrivateImage: true
+  args:
+    - "-config"
+    - "/etc/ibcmon/config.toml"
+
+config:
+  enable: true
+  mountPath: /etc/ibcmon/
+
+network:
+  enable: true
+  containerPort: 8000
+  servicePort: 9000
+  host: "ibcmon.dev.milksvc.int.milkyway.zone"
+
+prometheus:
+  enable: false
+  path: /metrics

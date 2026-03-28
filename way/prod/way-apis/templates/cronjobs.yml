@@ -1,0 +1,117 @@
+{{- if .Values.cronjob.enable }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "wayChart.fullname" . }}-deploy-user-vault
+  namespace: {{ .Release.Namespace }}
+spec:
+  schedule: "*/1 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: {{ include "wayChart.fullname" . }}-deploy-user-vault
+              image: "{{ .Values.app.image }}:{{ .Values.app.version }}"
+              command: ["/bin/sh", "-c"]
+              args:
+                - >-
+                  way-apis {{ join " " .Values.cronjob.deployUserVault.args }}
+              {{- if .Values.config.enable }}
+              envFrom:
+                - secretRef:
+                    name: {{ include "wayChart.fullname" . }}-env
+              volumeMounts:
+                - name: config-volume
+                  mountPath: {{ .Values.config.mountPath }}
+                - name: service-account-key-volume
+                  mountPath: {{ .Values.config.serviceAccountKey.mountPath }}
+              {{- end }}
+              securityContext:
+                allowPrivilegeEscalation: false
+                privileged: false
+          {{- if .Values.app.isPrivateImage }}
+          imagePullSecrets:
+            - name: milkywaylabs-dockerhub-secret
+          {{- end }}
+          {{- if .Values.config.enable }}
+          volumes:
+            - name: config-volume
+              secret:
+                secretName: {{ include "wayChart.fullname" . }}-config
+            - name: service-account-key-volume
+              secret:
+                secretName: {{ include "wayChart.fullname" . }}-service-account-key
+          {{- end }}
+          securityContext:
+            seccompProfile:
+              type: RuntimeDefault
+            runAsUser: 1001
+            runAsGroup: 1001
+            runAsNonRoot: true
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "wayChart.fullname" . }}-create-interlace-cardholder
+  namespace: {{ .Release.Namespace }}
+spec:
+  # Kubernetes cron has minute resolution. To approximate "every 30s" we run the pod once/minute
+  # and inside the pod run the command twice separated by sleep 30s.
+  schedule: "*/1 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: {{ include "wayChart.fullname" . }}-create-interlace-cardholder
+              image: "{{ .Values.app.image }}:{{ .Values.app.version }}"
+              command: ["/bin/sh", "-c"]
+              args:
+                - >-
+                  way-apis {{ join " " .Values.cronjob.createInterlaceCardholder.args }}
+                  && sleep 30
+                  && way-apis {{ join " " .Values.cronjob.createInterlaceCardholder.args }}
+              {{- if .Values.config.enable }}
+              envFrom:
+                - secretRef:
+                    name: {{ include "wayChart.fullname" . }}-env
+              volumeMounts:
+                - name: config-volume
+                  mountPath: {{ .Values.config.mountPath }}
+                - name: service-account-key-volume
+                  mountPath: {{ .Values.config.serviceAccountKey.mountPath }}
+              {{- end }}
+              securityContext:
+                allowPrivilegeEscalation: false
+                privileged: false
+          {{- if .Values.app.isPrivateImage }}
+          imagePullSecrets:
+            - name: milkywaylabs-dockerhub-secret
+          {{- end }}
+          {{- if .Values.config.enable }}
+          volumes:
+            - name: config-volume
+              secret:
+                secretName: {{ include "wayChart.fullname" . }}-config
+            - name: service-account-key-volume
+              secret:
+                secretName: {{ include "wayChart.fullname" . }}-service-account-key
+          {{- end }}
+          securityContext:
+            seccompProfile:
+              type: RuntimeDefault
+            runAsUser: 1001
+            runAsGroup: 1001
+            runAsNonRoot: true
+{{- end }}

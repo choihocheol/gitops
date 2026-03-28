@@ -1,0 +1,14 @@
+{{- if .Values.network.enable }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "wayChart.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  selector:
+    {{- include "wayChart.selectorLabels" . | nindent 4 }}
+  ports:
+    - protocol: TCP
+      port: {{ .Values.network.servicePort }}
+      targetPort: {{ .Values.network.containerPort }}
+{{- end }}
